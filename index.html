@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlgFlow Pro - Illustrazioni Complete</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .select-all { user-select: all; -webkit-user-select: all; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans min-h-screen antialiased">
+
+    <header class="bg-gray-900 border-b border-gray-800 p-4 sticky top-0 z-50 shadow-md">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <h1 class="text-2xl font-black tracking-wider text-emerald-400">Alg<span class="text-white">Flow Pro</span></h1>
+            <input type="text" id="search-bar" oninput="renderDatabase()" placeholder="Cerca algoritmo (es. T, Sune, Ua)..." 
+                   class="w-full sm:w-64 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 transition-all">
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 py-6">
+        
+        <div class="grid grid-cols-2 bg-gray-900 rounded-2xl p-1 mb-6 border border-gray-800 shadow-inner">
+            <button onclick="switchCategory('oll')" id="cat-oll" class="cat-btn py-3 text-center rounded-xl font-black text-sm transition-all bg-emerald-600 text-white shadow-md cursor-pointer">
+                OLL Cases
+            </button>
+            <button onclick="switchCategory('pll')" id="cat-pll" class="cat-btn py-3 text-center rounded-xl font-black text-sm text-gray-400 transition-all hover:text-white cursor-pointer">
+                PLL Cases (Tutti i 21)
+            </button>
+        </div>
+
+        <div id="alg-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </main>
+
+    <script>
+        // --- DATABASE OLL CON ILLUSTRAZIONI (Mappatura Faccia Superiore + Barrette Laterali) ---
+        // grid: 9 valori per la faccia sup (1=giallo, 0=grigio)
+        // border: 12 valori per i bordi laterali [3 sopra, 3 destra, 3 sotto, 3 sinistra] (1=giallo, 0=grigio)
+        const ollDatabase = [
+            { name: "OLL 27 (Sune)", freq: "1.85%", group: "Croce", alg: "R U R' U R U2 R'", grid: [0,1,0,1,1,1,1,0,0], border: [1,0,0, 0,0,1, 0,0,0, 0,1,0] },
+            { name: "OLL 26 (Anti-Sune)", freq: "1.85%", group: "Croce", alg: "R U2 R' U' R U' R'", grid: [1,1,0,1,1,1,0,0,0], border: [0,0,0, 1,0,0, 0,0,1, 0,1,0] },
+            { name: "OLL 21 (Cross H)", freq: "0.93%", group: "Croce", alg: "R U2 R' U' R U R' U' R U' R'", grid: [0,1,0,1,1,1,0,1,0], border: [1,0,1, 0,0,0, 1,0,1, 0,0,0] },
+            { name: "OLL 22 (Cross Pi)", freq: "0.93%", group: "Croce", alg: "R U2 R2 U' R2 U' R2 U2 R", grid: [0,1,0,1,1,1,0,1,0], border: [0,0,0, 1,0,1, 1,0,1, 0,0,0] },
+            { name: "OLL 23 (Cross U)", freq: "0.93%", group: "Croce", alg: "R2 D R' U2 R D' R' U2 R'", grid: [0,1,0,1,1,1,1,1,1], border: [1,0,1, 0,0,0, 0,0,0, 0,0,0] },
+            { name: "OLL 24 (Cross T)", freq: "0.93%", group: "Croce", alg: "r U R' U' r' F R F'", grid: [0,1,1,1,1,1,0,1,1], border: [0,0,0, 0,0,0, 0,0,0, 1,0,1] },
+            { name: "OLL 25 (Cross L)", freq: "0.93%", group: "Croce", alg: "F' r U R' U' r' F R", grid: [1,1,0,1,1,1,0,1,1], border: [0,0,0, 0,0,1, 1,0,0, 0,0,0] },
+            { name: "OLL 33 (T-Shape)", freq: "1.85%", group: "Mezzo", alg: "R U R' U' R' F R F'", grid: [0,1,0,1,1,1,0,1,0], border: [0,0,0, 1,0,0, 0,0,0, 1,0,0] },
+            { name: "OLL 37 (Fari a T)", freq: "1.85%", group: "Mezzo", alg: "F R U R' U' F'", grid: [0,1,0,1,1,1,1,1,1], border: [0,0,0, 0,0,0, 0,0,0, 0,0,0] },
+            { name: "OLL 1 (Full Dot)", freq: "0.46%", group: "Punto", alg: "R U2 R2 U' R2 U' R2 U2 R", grid: [0,0,0,0,1,0,0,0,0], border: [1,1,1, 1,1,1, 1,1,1, 1,1,1] },
+            { name: "OLL 2 (Dot)", freq: "0.46%", group: "Punto", alg: "F R U R' U' F' f R U R' U' f'", grid: [0,0,0,1,1,1,0,0,0], border: [1,1,1, 0,0,0, 1,1,1, 1,0,1] }
+        ];
+
+        // --- DATABASE PLL COMPLETO (TUTTI I 21 CASI CON FRECCE DI MOVIMENTO) ---
+        // Gli elementi in 'arrows' indicano lo spostamento dei pezzi [da_indice, a_indice, bidirezionale(true/false)]
+        // Mappatura indici griglia 3x3: 0=TopLx, 1=TopCenter, 2=TopRx, ecc.
+        const pllDatabase = [
+            { name: "PLL T", freq: "4.15%", group: "Adiacenti", alg: "R U R' U' R' F R2 U' R' U' R U R' F'", arrows: [[2,8,true], [5,7,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#16a34a','#dc2626', '#16a34a','#dc2626','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Ua", freq: "5.53%", group: "Bordi", alg: "R U' R U R U R U' R' U' R2", arrows: [[7,3], [3,5], [5,7]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#ea580c','#dc2626', '#16a34a','#dc2626','#16a34a', '#ea580c','#16a34a','#ea580c'] },
+            { name: "PLL Ub", freq: "5.53%", group: "Bordi", alg: "R2 U R U R' U' R' U' R' U R'", arrows: [[7,5], [5,3], [3,7]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#16a34a','#dc2626', '#16a34a','#ea580c','#16a34a', '#ea580c','#dc2626','#ea580c'] },
+            { name: "PLL H", freq: "1.38%", group: "Bordi", alg: "M2 U M2 U2 M2 U M2", arrows: [[1,7,true], [3,5,true]], colors: ['#2563eb','#16a34a','#2563eb', '#dc2626','#ea580c','#dc2626', '#16a34a','#2563eb','#16a34a', '#ea580c','#dc2626','#ea580c'] },
+            { name: "PLL Z", freq: "2.76%", group: "Bordi", alg: "M2 U M2 U M' U2 M2 U2 M'", arrows: [[1,5,true], [3,7,true]], colors: ['#2563eb','#dc2626','#2563eb', '#dc2626','#2563eb','#dc2626', '#16a34a','#ea580c','#16a34a', '#ea580c','#16a34a','#ea580c'] },
+            { name: "PLL Jb", freq: "4.15%", group: "Adiacenti", alg: "R U R' F' R U R' U' R' F R2 U' R'", arrows: [[2,8,true], [1,5,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Ja", freq: "4.15%", group: "Adiacenti", alg: "R' U2 R U R' U2 L U' R U L'", arrows: [[0,6,true], [1,3,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Ra", freq: "3.69%", group: "Adiacenti", alg: "R U R' F' R U2 R' U2 R' F R U R U2 R'", arrows: [[0,2,true], [1,3,true]], colors: ['#2563eb','#dc2626','#ea580c', '#dc2626','#16a34a','#2563eb', '#16a34a','#ea580c','#dc2626', '#ea580c','#2563eb','#16a34a'] },
+            { name: "PLL Rb", freq: "3.69%", group: "Adiacenti", alg: "R' U2 R U2 R' F R U R' U' R' F' R2 U'", arrows: [[2,8,true], [5,1,true]], colors: ['#2563eb','#ea580c','#dc2626', '#dc2626','#2563eb','#16a34a', '#16a34a','#dc2626','#ea580c', '#ea580c','#16a34a','#2563eb'] },
+            { name: "PLL Ga", freq: "5.53%", group: "G-Perm", alg: "R2 U R' U R' U' R U' R2 D U' R' U R D'", arrows: [[0,2], [2,6], [6,0], [1,7], [7,5], [5,1]], colors: ['#2563eb','#ea580c','#dc2626', '#dc2626','#16a34a','#2563eb', '#16a34a','#dc2626','#ea580c', '#ea580c','#2563eb','#16a34a'] },
+            { name: "PLL Gb", freq: "5.53%", group: "G-Perm", alg: "F' U' F R2 u R' U R U' R u' R2", arrows: [[2,6], [6,0], [0,2], [1,5], [5,7], [7,1]], colors: ['#2563eb','#dc2626','#ea580c', '#dc2626','#2563eb','#16a34a', '#16a34a','#ea580c','#dc2626', '#ea580c','#16a34a','#2563eb'] },
+            { name: "PLL Gc", freq: "5.53%", group: "G-Perm", alg: "R2 U' R U' R U R' U R2 D' U R U' R' D", arrows: [[6,2], [2,0], [0,6], [7,1], [1,5], [5,7]], colors: ['#2563eb','#ea580c','#dc2626', '#dc2626','#16a34a','#2563eb', '#16a34a','#dc2626','#ea580c', '#ea580c','#2563eb','#16a34a'] },
+            { name: "PLL Gd", freq: "5.53%", group: "G-Perm", alg: "R U R' y' R2 u' R U' R' U R' u R2", arrows: [[0,6], [6,2], [2,0], [5,1], [1,7], [7,5]], colors: ['#2563eb','#dc2626','#ea580c', '#dc2626','#2563eb','#16a34a', '#16a34a','#ea580c','#dc2626', '#ea580c','#16a34a','#2563eb'] },
+            { name: "PLL Aa", freq: "3.69%", group: "Angoli", alg: "x R' U R' D2 R U' R' D2 R2 x'", arrows: [[0,2], [2,6], [6,0]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Ab", freq: "3.69%", group: "Angoli", alg: "x R2 D2 R U R' D2 R U' R x'", arrows: [[2,0], [0,6], [6,2]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL E", freq: "2.76%", group: "Angoli", alg: "x' R U' R' D R U R' D' R U R' D R U' R' D' x", arrows: [[0,6,true], [2,8,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL F", freq: "3.69%", group: "Adiacenti", alg: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R", arrows: [[3,5,true], [2,8,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Y", freq: "4.15%", group: "Diagonali", alg: "F R U' R' U' R U R' F' R U R' U' R' F R F'", arrows: [[0,8,true], [1,5,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL V", freq: "3.69%", group: "Diagonali", alg: "R' U R' U' x' R' U R' U' l x R U' R' U R U R'", arrows: [[0,8,true], [5,7,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Na", freq: "0.69%", group: "Diagonali", alg: "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'", arrows: [[0,8,true], [1,7,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] },
+            { name: "PLL Nb", freq: "0.69%", group: "Diagonali", alg: "r' D' F R U' R' D R U R' t r U' r'", arrows: [[2,6,true], [1,7,true]], colors: ['#2563eb','#2563eb','#2563eb', '#dc2626','#dc2626','#dc2626', '#16a34a','#16a34a','#16a34a', '#ea580c','#ea580c','#ea580c'] }
+        ];
+
+        let currentCategory = 'oll';
+
+        // --- MOTORE DI RENDERING GRAPHIC (Disegna il cubo matematicamente in SVG) ---
+        function generateCubeSVG(item, isPll) {
+            // Coordinate pixel del centro dei 9 quadrati del cubo
+            const centers = [
+                {x: 31, y: 31}, {x: 55, y: 31}, {x: 79, y: 31},
+                {x: 31, y: 55}, {x: 55, y: 55}, {x: 79, y: 55},
+                {x: 31, y: 79}, {x: 55, y: 79}, {x: 79, y: 79}
+            ];
+
+            let svg = `<svg viewBox="0 0 110 110" class="w-24 h-24 flex-shrink-0 bg-gray-900 p-1.5 rounded-xl border border-gray-800 shadow">
+                <defs>
+                    <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
+                    </marker>
+                </defs>`;
+
+            const cellX = [20, 44, 68];
+            const cellY = [20, 44, 68];
+
+            // 1. Disegna i 9 quadrati superiori
+            const grid = isPll ? [1,1,1,1,1,1,1,1,1] : item.grid;
+            for(let r=0; r<3; r++) {
+                for(let c=0; c<3; c++) {
+                    const idx = r*3 + c;
+                    const fill = grid[idx] === 1 ? '#facc15' : '#4b5563'; // Giallo o Grigio
+                    svg += `<rect x="${cellX[c]}" y="${cellY[r]}" width="22" height="22" rx="2" fill="${fill}" stroke="#111827" stroke-width="1.5"/>`;
+                }
+            }
+
+            // 2. Disegna i Bordi per OLL (Mappatura Barrette Esterne Gialle/Grigie)
+            if (!isPll && item.border) {
+                for(let i=0; i<3; i++) svg += `<rect x="${cellX[i]}" y="10" width="22" height="6" rx="1" fill="${item.border[i]===1?'#facc15':'#374151'}" stroke="#111827" stroke-width="1"/>`;
+                for(let i=0; i<3; i++) svg += `<rect x="94" y="${cellY[i]}" width="6" height="22" rx="1" fill="${item.border[3+i]===1?'#facc15':'#374151'}" stroke="#111827" stroke-width="1"/>`;
+                for(let i=0; i<3; i++) svg += `<rect x="${cellX[i]}" y="94" width="22" height="6" rx="1" fill="${item.border[6+i]===1?'#facc15':'#374151'}" stroke="#111827" stroke-width="1"/>`;
+                for(let i=0; i<3; i++) svg += `<rect x="10" y="${cellY[i]}" width="6" height="22" rx="1" fill="${item.border[9+i]===1?'#facc15':'#374151'}" stroke="#111827" stroke-width="1"/>`;
+            }
+
+            // 3. Disegna i Bordi per PLL (Riconoscimento Fari/Blocchi Colorati) + Frecce
+            if (isPll && item.colors) {
+                for(let i=0; i<3; i++) svg += `<rect x="${cellX[i]}" y="10" width="22" height="6" rx="1" fill="${item.colors[i]}" stroke="#111827" stroke-width="1"/>`;
+                for(let i=0; i<3; i++) svg += `<rect x="94" y="${cellY[i]}" width="6" height="22" rx="1" fill="${item.colors[3+i]}" stroke="#111827" stroke-width="1"/>`;
+                for(let i=0; i<3; i++) svg += `<rect x="${cellX[i]}" y="94" width="22" height="6" rx="1" fill="${item.colors[6+i]}" stroke="#111827" stroke-width="1"/>`;
+                for(let i=0; i<3; i++) svg += `<rect x="10" y="${cellY[i]}" width="6" height="22" rx="1" fill="${item.colors[9+i]}" stroke="#111827" stroke-width="1"/>`;
+
+                // Disegna le Frecce Direzionali dei Pezzi
+                if (item.arrows) {
+                    item.arrows.forEach(arr => {
+                        const from = centers[arr[0]];
+                        const to = centers[arr[1]];
+                        const bi = arr[2] || false;
+
+                        // Linea nera di contorno per visibilità
+                        svg += `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="#111827" stroke-width="3" stroke-linecap="round" marker-end="url(#arrowhead)"/>`;
+                        // Linea gialla interna
+                        svg += `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="#facc15" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrowhead)"/>`;
+                        
+                        if(bi) {
+                            svg += `<line x1="${to.x}" y1="${to.y}" x2="${from.x}" y2="${from.y}" stroke="#111827" stroke-width="3" stroke-linecap="round" marker-end="url(#arrowhead)"/>`;
+                            svg += `<line x1="${to.x}" y1="${to.y}" x2="${from.x}" y2="${from.y}" stroke="#facc15" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrowhead)"/>`;
+                        }
+                    });
+                }
+            }
+
+            svg += `</svg>`;
+            return svg;
+        }
+
+        // --- RENDERING DELLA INTERFACCIA UTENTE ---
+        function renderDatabase() {
+            const container = document.getElementById('alg-container');
+            const search = document.getElementById('search-bar').value.toLowerCase();
+            container.innerHTML = '';
+
+            const isPll = (currentCategory === 'pll');
+            const db = isPll ? pllDatabase : ollDatabase;
+
+            const filtered = db.filter(item => item.name.toLowerCase().includes(search) || item.group.toLowerCase().includes(search));
+
+            filtered.forEach(item => {
+                const card = `
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 flex items-center gap-4 hover:border-gray-700 transition-all shadow-sm">
+                        ${generateCubeSVG(item, isPll)}
+                        
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center mb-1">
+                                <h3 class="text-base font-black text-white truncate">${item.name}</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 bg-gray-800 text-emerald-400 rounded-md font-mono">${item.freq}</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mb-2 font-medium">Gruppo: ${item.group}</p>
+                            
+                            <div class="bg-black/40 p-2.5 rounded-lg font-mono text-xs text-yellow-400 border border-gray-950 select-all break-words tracking-wide">
+                                ${item.alg}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        function switchCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('bg-emerald-600', 'text-white', 'shadow-md'));
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.add('text-gray-400'));
+            
+            const active = document.getElementById(`cat-${cat}`);
+            active.classList.add('bg-emerald-600', 'text-white', 'shadow-md');
+            active.classList.remove('text-gray-400');
+            renderDatabase();
+        }
+
+        window.onload = () => { renderDatabase(); };
+    </script>
+</body>
+</html>
